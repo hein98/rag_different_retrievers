@@ -3,11 +3,15 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 
+from pathlib import Path
+
 print("Import Done")
 
 
+from pathlib import Path
+
+
 def load_text():
-    # load documents
     loader = DirectoryLoader(
         "./dataset",
         glob="**/*.txt",
@@ -16,10 +20,19 @@ def load_text():
     )
 
     documents = loader.load()
-    if not documents:
-        raise ValueError("No documents found in the dataset directory.")
 
-    print(f"loaded {len(documents)} documents ")
+    for doc in documents:
+        filename = Path(doc.metadata["source"]).name
+
+        if filename == "workout.txt":
+            doc.metadata["category"] = "workout"
+
+        elif filename == "muscle_growth.txt":
+            doc.metadata["category"] = "muscle_growth"
+
+        elif filename == "nutrition.txt":
+            doc.metadata["category"] = "nutrition"
+
     return documents
 
 
@@ -51,7 +64,7 @@ def vector_store(chunks, embedding):
     return vectorstore
 
 
-def similarity_search(query: str):
+def similarity_search(query: str, vectorstore):
     results = vectorstore.similarity_search(query, k=3)
 
     for i, doc in enumerate(results):
@@ -61,8 +74,16 @@ def similarity_search(query: str):
         print("-" * 50)
 
 
-if __name__ == "__main__":
-    query = input("Ask a fitness related question:")
-    similarity_search(query)
+# if __name__ == "__main__":
 
-# One thing to notice, similarity search does not give you the answer directly, it gives the most relevant documents from the vector store.
+#     documents = load_text()
+
+#     chunks = chunk_docs(documents)
+
+#     embeddings = embedding()
+
+#     vectorstore = vector_store(chunks, embeddings)
+
+#     query = input("Ask a fitness related question: ")
+
+#     similarity_search(query, vectorstore)
